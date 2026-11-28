@@ -112,7 +112,34 @@ export function normalizeDutyDay(dayData) {
   ];
 }
 
+export const DEFAULT_BELL_SCHEDULE = {
+  sunThu: [
+    { name: 'שיעור 1', type: 'lesson', start: '08:00', end: '09:00' },
+    { name: 'שיעור 2', type: 'lesson', start: '09:00', end: '09:50' },
+    { name: 'הפסקה ראשונה', type: 'break', start: '09:50', end: '10:10' },
+    { name: 'שיעור 3', type: 'lesson', start: '10:10', end: '11:20' },
+    { name: 'הפסקה שנייה', type: 'break', start: '11:20', end: '11:30' },
+    { name: 'שיעור 4', type: 'lesson', start: '11:30', end: '12:10' },
+    { name: 'הפסקה שלישית', type: 'break', start: '12:10', end: '12:30' },
+    { name: 'שיעור 5', type: 'lesson', start: '12:30', end: '13:10' },
+    { name: 'הפסקה רביעית', type: 'break', start: '13:10', end: '13:30' },
+    { name: 'שיעור 6', type: 'lesson', start: '13:30', end: '14:15' },
+    { name: 'הפסקה חמישית', type: 'break', start: '14:15', end: '14:25' },
+    { name: 'שיעור 7', type: 'lesson', start: '14:25', end: '15:10' }
+  ],
+  friday: [
+    { name: 'שיעור 1', type: 'lesson', start: '08:00', end: '08:45' },
+    { name: 'שיעור 2', type: 'lesson', start: '08:45', end: '09:30' },
+    { name: 'הפסקה ראשונה', type: 'break', start: '09:30', end: '09:50' },
+    { name: 'שיעור 3', type: 'lesson', start: '09:50', end: '10:35' },
+    { name: 'שיעור 4', type: 'lesson', start: '10:35', end: '11:20' },
+    { name: 'הפסקה שנייה', type: 'break', start: '11:20', end: '11:35' },
+    { name: 'שיעור 5', type: 'lesson', start: '11:35', end: '12:20' }
+  ]
+};
+
 export const DEFAULT_DUTY_ROSTER = {
+  bellSchedule: JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE)),
   announcements: '',
   locations: [
     'שער ראשי',
@@ -320,6 +347,17 @@ export function ensureRosterPopulated(roster) {
     roster.duties[dayKey] = dayBreaks;
   }
 
+  if (!roster.bellSchedule || typeof roster.bellSchedule !== 'object') {
+    roster.bellSchedule = JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE));
+  } else {
+    if (!Array.isArray(roster.bellSchedule.sunThu)) {
+      roster.bellSchedule.sunThu = JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE.sunThu));
+    }
+    if (!Array.isArray(roster.bellSchedule.friday)) {
+      roster.bellSchedule.friday = JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE.friday));
+    }
+  }
+
   return roster;
 }
 
@@ -382,7 +420,7 @@ export const DB = {
         cachedDutyRoster = ensureRosterPopulated(data);
         try { localStorage.setItem('school_duty_roster', JSON.stringify(cachedDutyRoster)); } catch(e) {}
         const dutiesChanged = JSON.stringify(data.duties) !== JSON.stringify(cachedDutyRoster.duties);
-        if (!data.locations || data.locations.length === 0 || !data.duties || dutiesChanged) {
+        if (!data.locations || data.locations.length === 0 || !data.duties || !data.bellSchedule || dutiesChanged) {
           setDoc(doc(db, 'settings', 'duty_roster'), cachedDutyRoster, { merge: true }).catch(() => {});
         }
         if (onUpdate) onUpdate();
@@ -426,6 +464,17 @@ export const DB = {
     cachedDutyRoster = ensureRosterPopulated(rosterData);
     try { localStorage.setItem('school_duty_roster', JSON.stringify(cachedDutyRoster)); } catch(e) {}
     await setDoc(doc(db, 'settings', 'duty_roster'), cachedDutyRoster);
+  },
+
+  getBellSchedule() {
+    const roster = this.getDutyRoster();
+    return roster.bellSchedule || JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE));
+  },
+
+  async saveBellSchedule(bellSchedule) {
+    const roster = JSON.parse(JSON.stringify(this.getDutyRoster()));
+    roster.bellSchedule = bellSchedule;
+    await this.saveDutyRoster(roster);
   },
 
   // --- Users Collection API ---

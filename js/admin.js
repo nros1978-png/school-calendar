@@ -15,6 +15,7 @@ export const Admin = {
     this.setupCsvUpload();
     this.setupResetAction();
     this.setupTemplateDownload();
+    this.setupBellSchedule();
   },
 
   /**
@@ -461,6 +462,154 @@ export const Admin = {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+    });
+  },
+
+  activeBellTab: 'sunThu',
+  editingBellSchedule: null,
+
+  setupBellSchedule() {
+    const tabBtns = document.querySelectorAll('.bell-tab-btn');
+    const addBtn = document.getElementById('admin-add-bell-row-btn');
+    const saveBtn = document.getElementById('admin-save-bell-schedule-btn');
+    if (!tabBtns.length) return;
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.collectBellRowsFromDom();
+        this.activeBellTab = btn.dataset.bellDay || 'sunThu';
+        tabBtns.forEach(b => {
+          const isActive = b === btn;
+          b.classList.toggle('active', isActive);
+          b.classList.toggle('btn-primary', isActive);
+          b.classList.toggle('btn-secondary', !isActive);
+        });
+        this.renderBellScheduleRows();
+      });
+    });
+
+    if (addBtn) {
+      addBtn.addEventListener('click', () => {
+        this.collectBellRowsFromDom();
+        if (!this.editingBellSchedule) {
+          this.editingBellSchedule = JSON.parse(JSON.stringify(DB.getBellSchedule()));
+        }
+        const list = this.editingBellSchedule[this.activeBellTab] || [];
+        const last = list[list.length - 1];
+        const nextStart = last ? last.end : '08:00';
+        const [hh, mm] = nextStart.split(':').map(Number);
+        const endMins = (isNaN(hh) ? 8 : hh) * 60 + (isNaN(mm) ? 0 : mm) + 45;
+        const nextEnd = `${String(Math.floor(endMins / 60) % 24).padStart(2, '0')}:${String(endMins % 60).padStart(2, '0')}`;
+        const lessonNum = list.filter(x => x.type === 'lesson').length + 1;
+        list.push({
+          name: `שיעור ${lessonNum}`,
+          type: 'lesson',
+          start: nextStart,
+          end: nextEnd
+        });
+        this.editingBellSchedule[this.activeBellTab] = list;
+        this.renderBellScheduleRows();
+      });
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', async () => {
+        this.collectBellRowsFromDom();
+        const statusEl = document.getElementById('admin-bell-save-status');
+        if (!this.editingBellSchedule) return;
+
+        // Sort both schedules by start time
+        ['sunThu', 'friday'].forEach(key => {
+          if (Array.isArray(this.editingBellSchedule[key])) {
+            this.editingBellSchedule[key] = this.editingBellSchedule[key]
+              .filter(item => item.name.trim() && item.start && item.end)
+              .sort((a, b) => a.start.localeCompare(b.start));
+          }
+        });
+
+        try {
+          saveBtn.disabled = true;
+          await DB.saveBellSchedule(this.editingBellSchedule);
+          this.renderBellScheduleRows();
+          if (typeof window.updateTvCurrentPeriod === 'function') {
+            window.updateTvCurrentPeriod();
+          }
+          if (statusEl) {
+            statusEl.textContent = 'לוח הצלצולים נשמר בענן בהצלחה!';
+            statusEl.style.color = '#15803d';
+            statusEl.style.display = 'block';
+            setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
+          }
+        } catch (err) {
+          console.error('Error saving bell schedule:', err);
+          if (statusEl) {
+            statusEl.textContent = 'שגיאה בשמירת לוח הצלצולים: ' + (err.message || '');
+            statusEl.style.color = '#dc2626';
+            statusEl.style.display = 'block';
+          }
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+    }
+  },
+
+  renderBellScheduleEditor() {
+    this.editingBellSchedule = JSON.parse(JSON.stringify(DB.getBellSchedule()));
+    this.renderBellScheduleRows();
+  },
+
+  collectBellRowsFromDom() {
+    const container = document.getElementById('admin-bell-schedule-rows');
+    if (!container || !this.editingBellSchedule) return;
+    const rows = container.querySelectorAll('.bell-schedule-row');
+    const updated = [];
+    rows.forEach(row => {
+      const name = (row.querySelector('.bell-row-name')?.value || '').trim();
+      const type = row.querySelector('.bell-row-type')?.value || 'lesson';
+      const start = row.querySelector('.bell-row-start')?.value || '';
+      const end = row.querySelector('.bell-row-end')?.value || '';
+      updated.push({ name, type, start, end });
+    });
+    this.editingBellSchedule[this.activeBellTab] = updated;
+  },
+
+  renderBellScheduleRows() {
+    const container = document.getElementById('admin-bell-schedule-rows');
+    if (!container) return;
+    if (!this.editingBellSchedule) {
+      this.editingBellSchedule = JSON.parse(JSON.stringify(DB.getBellSchedule()));
+    }
+    const list = this.editingBellSchedule[this.activeBellTab] || [];
+    container.innerHTML = '';
+
+    if (list.length === 0) {
+      container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 16px; font-size: 0.9rem;">טרם הוגדרו שעות ללוח זה. לחץ על "הוסף שיעור / הפסקה".</div>';
+      return;
+    }
+
+    list.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'bell-schedule-row';
+      row.innerHTML = `
+        <input type="text" class="form-control bell-row-name" value="${(item.name || '').replace(/"/g, '&quot;')}" placeholder="שם (למשל שיעור 1)">
+        <select class="form-select bell-row-type">
+          <option value="lesson" ${item.type !== 'break' ? 'selected' : ''}>שיעור</option>
+          <option value="break" ${item.type === 'break' ? 'selected' : ''}>הפסקה</option>
+        </select>
+        <input type="time" class="form-control bell-row-start" value="${item.start || ''}">
+        <span style="color: var(--text-muted); font-weight: 700;">-</span>
+        <input type="time" class="form-control bell-row-end" value="${item.end || ''}">
+        <button type="button" class="btn btn-danger bell-row-delete" title="מחק שורה" style="padding: 4px 8px;">
+          <i class="fas fa-trash-alt"></i>
+        </button>
+      `;
+      row.querySelector('.bell-row-delete').addEventListener('click', () => {
+        this.collectBellRowsFromDom();
+        this.editingBellSchedule[this.activeBellTab].splice(idx, 1);
+        this.renderBellScheduleRows();
+      });
+      container.appendChild(row);
     });
   }
 };

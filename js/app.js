@@ -253,6 +253,7 @@ function renderApp() {
     document.getElementById('dashboard-view-panel').classList.remove('active');
     document.getElementById('admin-view-panel').classList.add('active');
     Admin.renderUserTable();
+    Admin.renderBellScheduleEditor();
   }
 }
 
@@ -348,9 +349,153 @@ function renderMobileEventsList() {
 /**
  * Renders the Duty Roster and Announcements on the TV side panel
  */
+function parseTimeToSeconds(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string') return null;
+  const parts = timeStr.split(':').map(Number);
+  if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+  return parts[0] * 3600 + parts[1] * 60;
+}
+
+function formatRemainingText(remSeconds) {
+  if (remSeconds <= 0) return '';
+  if (remSeconds < 60) return `נותרו ${remSeconds} שנ'`;
+  const mins = Math.ceil(remSeconds / 60);
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `נותרו ${h} שע' ו-${m} דק'` : `נותרו ${h} שעות`;
+  }
+  return `נותרו ${mins} דק'`;
+}
+
+function updateTvCurrentPeriod() {
+  const card = document.getElementById('tv-current-period-card');
+  if (!card) return;
+
+  const badgeEl = document.getElementById('tv-period-status-badge');
+  const rangeEl = document.getElementById('tv-period-time-range');
+  const nameEl = document.getElementById('tv-period-main-name');
+  const countdownEl = document.getElementById('tv-period-countdown');
+  const nextEl = document.getElementById('tv-period-next');
+  const fillEl = document.getElementById('tv-period-progress-fill');
+
+  const now = new Date();
+  const dayIndex = now.getDay();
+
+  card.classList.remove('is-lesson', 'is-break', 'is-idle', 'is-ended');
+
+  if (dayIndex === 6) {
+    card.classList.add('is-ended');
+    if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-heart"></i> שבת שלום';
+    if (rangeEl) rangeEl.textContent = '';
+    if (nameEl) nameEl.textContent = 'אין לימודים היום';
+    if (countdownEl) countdownEl.textContent = '';
+    if (nextEl) nextEl.textContent = '';
+    if (fillEl) fillEl.style.width = '0%';
+    return;
+  }
+
+  const bellSchedule = DB.getBellSchedule();
+  const rawList = dayIndex === 5 ? (bellSchedule.friday || []) : (bellSchedule.sunThu || []);
+  const sorted = rawList
+    .map(item => ({
+      ...item,
+      startSecs: parseTimeToSeconds(item.start),
+      endSecs: parseTimeToSeconds(item.end)
+    }))
+    .filter(item => item.startSecs !== null && item.endSecs !== null && item.endSecs > item.startSecs)
+    .sort((a, b) => a.startSecs - b.startSecs);
+
+  if (sorted.length === 0) {
+    card.classList.add('is-idle');
+    if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-bell-slash"></i> לוח צלצולים';
+    if (rangeEl) rangeEl.textContent = '';
+    if (nameEl) nameEl.textContent = 'טרם הוגדר לוח צלצולים';
+    if (countdownEl) countdownEl.textContent = '';
+    if (nextEl) nextEl.textContent = '';
+    if (fillEl) fillEl.style.width = '0%';
+    return;
+  }
+
+  const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  let currentIdx = -1;
+  for (let i = 0; i < sorted.length; i++) {
+    if (nowSecs >= sorted[i].startSecs && nowSecs < sorted[i].endSecs) {
+      currentIdx = i;
+      break;
+    }
+  }
+
+  if (currentIdx !== -1) {
+    const cur = sorted[currentIdx];
+    const nextItem = sorted[currentIdx + 1] || null;
+    const isBreak = cur.type === 'break';
+
+    card.classList.add(isBreak ? 'is-break' : 'is-lesson');
+    if (badgeEl) {
+      badgeEl.innerHTML = isBreak
+        ? '<i class="fas fa-bell"></i> בהפסקה עכשיו'
+        : '<i class="fas fa-chalkboard-teacher"></i> בשיעור עכשיו';
+    }
+    if (rangeEl) rangeEl.textContent = `${cur.start} - ${cur.end}`;
+    if (nameEl) nameEl.textContent = cur.name;
+
+    const remSecs = cur.endSecs - nowSecs;
+    if (countdownEl) countdownEl.textContent = formatRemainingText(remSecs);
+    if (nextEl) {
+      nextEl.textContent = nextItem
+        ? `הבא: ${nextItem.name} (${nextItem.start})`
+        : `סיום יום ב-${cur.end}`;
+    }
+    if (fillEl) {
+      const pct = Math.max(0, Math.min(100, ((nowSecs - cur.startSecs) / (cur.endSecs - cur.startSecs)) * 100));
+      fillEl.style.width = `${pct.toFixed(1)}%`;
+    }
+    return;
+  }
+
+  // Not currently inside a scheduled block: check before first, between blocks, or after last
+  const upcomingIdx = sorted.findIndex(item => item.startSecs > nowSecs);
+  if (upcomingIdx === 0) {
+    const first = sorted[0];
+    card.classList.add('is-idle');
+    if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-sun"></i> בוקר טוב';
+    if (rangeEl) rangeEl.textContent = `התחלה ${first.start}`;
+    if (nameEl) nameEl.textContent = 'טרם התחילו הלימודים';
+    if (countdownEl) countdownEl.textContent = formatRemainingText(first.startSecs - nowSecs);
+    if (nextEl) nextEl.textContent = `הבא: ${first.name} (${first.start})`;
+    if (fillEl) fillEl.style.width = '0%';
+  } else if (upcomingIdx > 0) {
+    const prev = sorted[upcomingIdx - 1];
+    const nextItem = sorted[upcomingIdx];
+    card.classList.add('is-break');
+    if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-hourglass-half"></i> מעבר בין שיעורים';
+    if (rangeEl) rangeEl.textContent = `${prev.end} - ${nextItem.start}`;
+    if (nameEl) nameEl.textContent = 'הפסקת מעבר';
+    if (countdownEl) countdownEl.textContent = formatRemainingText(nextItem.startSecs - nowSecs);
+    if (nextEl) nextEl.textContent = `הבא: ${nextItem.name} (${nextItem.start})`;
+    if (fillEl) {
+      const pct = Math.max(0, Math.min(100, ((nowSecs - prev.endSecs) / (nextItem.startSecs - prev.endSecs)) * 100));
+      fillEl.style.width = `${pct.toFixed(1)}%`;
+    }
+  } else {
+    const last = sorted[sorted.length - 1];
+    card.classList.add('is-ended');
+    if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-check-circle"></i> סוף יום';
+    if (rangeEl) rangeEl.textContent = `הסתיים ב-${last.end}`;
+    if (nameEl) nameEl.textContent = 'יום הלימודים הסתיים';
+    if (countdownEl) countdownEl.textContent = '';
+    if (nextEl) nextEl.textContent = 'להתראות מחר!';
+    if (fillEl) fillEl.style.width = '100%';
+  }
+}
+
+window.updateTvCurrentPeriod = updateTvCurrentPeriod;
+
 function renderTvSidePanel() {
   const panel = document.getElementById('tv-side-panel');
   if (!panel) return;
+  updateTvCurrentPeriod();
 
   const today = new Date();
   const dayIndex = today.getDay(); // 0 is Sunday, 5 is Friday, 6 is Saturday
@@ -1506,6 +1651,7 @@ function setupEventListeners() {
 // ----------------------------------------------------
 
 function updateLiveClock() {
+  updateTvCurrentPeriod();
   const timeEl = document.getElementById('live-time-display');
   const dayEl = document.getElementById('live-day-display');
   const hebDateEl = document.getElementById('live-heb-date-display');

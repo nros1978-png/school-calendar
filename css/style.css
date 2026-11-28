@@ -4060,3 +4060,172 @@ body.desktop-mode .calendar-week-row {
 .weekday-shabbat {
   display: none !important;
 }
+
+/* ====================================================
+   TV CURRENT LESSON / BREAK LIVE CARD & ADMIN BELL SCHEDULE
+   ==================================================== */
+.tv-current-period-card {
+  flex: 0 0 auto !important;
+  padding: 6px 8px !important;
+  border-radius: 8px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+}
+
+.tv-current-period-card.is-lesson {
+  border-color: #93c5fd !important;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+}
+
+.tv-current-period-card.is-break {
+  border-color: #fcd34d !important;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+}
+
+.tv-current-period-card.is-idle,
+.tv-current-period-card.is-ended {
+  border-color: #cbd5e1 !important;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+}
+
+.tv-period-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.tv-period-status-badge {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.tv-current-period-card.is-lesson .tv-period-status-badge {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.tv-current-period-card.is-break .tv-period-status-badge {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.tv-period-time-range {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #475569;
+  direction: ltr;
+  white-space: nowrap;
+}
+
+.tv-period-main-name {
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-current-period-card.is-lesson .tv-period-main-name {
+  color: #1e3a8a;
+}
+
+.tv-current-period-card.is-break .tv-period-main-name {
+  color: #92400e;
+}
+
+.tv-period-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.tv-period-countdown {
+  color: #0f172a;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tv-period-next {
+  color: #475569;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-period-progress-track {
+  width: 100%;
+  height: 4px;
+  background: rgba(15, 23, 42, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 1px;
+}
+
+.tv-period-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #64748b;
+  transition: width 0.5s linear;
+}
+
+.tv-current-period-card.is-lesson .tv-period-progress-fill {
+  background: #2563eb;
+}
+
+.tv-current-period-card.is-break .tv-period-progress-fill {
+  background: #d97706;
+}
+
+/* Admin Bell Schedule Editor Rows */
+.bell-schedule-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bell-schedule-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.9fr 0.95fr auto 0.95fr auto;
+  gap: 6px;
+  align-items: center;
+  background: #ffffff;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+.bell-schedule-row .form-control,
+.bell-schedule-row .form-select {
+  padding: 5px 8px;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.bell-schedule-row .bell-row-type {
+  padding: 5px 24px 5px 8px;
+}
+
+@media (max-width: 640px) {
+  .bell-schedule-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

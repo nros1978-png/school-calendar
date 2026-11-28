@@ -3976,6 +3976,174 @@ body.desktop-mode .event-bar {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
 }
+    /* ====================================================
+       TV CURRENT LESSON / BREAK LIVE CARD & ADMIN BELL SCHEDULE
+       ==================================================== */
+    .tv-current-period-card {
+      flex: 0 0 auto !important;
+      padding: 6px 8px !important;
+      border-radius: 8px !important;
+      border: 1.5px solid #cbd5e1 !important;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 3px !important;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+    }
+
+    .tv-current-period-card.is-lesson {
+      border-color: #93c5fd !important;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+    }
+
+    .tv-current-period-card.is-break {
+      border-color: #fcd34d !important;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+    }
+
+    .tv-current-period-card.is-idle,
+    .tv-current-period-card.is-ended {
+      border-color: #cbd5e1 !important;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    }
+
+    .tv-period-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .tv-period-status-badge {
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .tv-current-period-card.is-lesson .tv-period-status-badge {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .tv-current-period-card.is-break .tv-period-status-badge {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .tv-period-time-range {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: #475569;
+      direction: ltr;
+      white-space: nowrap;
+    }
+
+    .tv-period-main-name {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tv-current-period-card.is-lesson .tv-period-main-name {
+      color: #1e3a8a;
+    }
+
+    .tv-current-period-card.is-break .tv-period-main-name {
+      color: #92400e;
+    }
+
+    .tv-period-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 0.63rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .tv-period-countdown {
+      color: #0f172a;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tv-period-next {
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tv-period-progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(15, 23, 42, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 1px;
+    }
+
+    .tv-period-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #64748b;
+      transition: width 0.5s linear;
+    }
+
+    .tv-current-period-card.is-lesson .tv-period-progress-fill {
+      background: #2563eb;
+    }
+
+    .tv-current-period-card.is-break .tv-period-progress-fill {
+      background: #d97706;
+    }
+
+    /* Admin Bell Schedule Editor Rows */
+    .bell-schedule-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bell-schedule-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.9fr 0.95fr auto 0.95fr auto;
+      gap: 6px;
+      align-items: center;
+      background: #ffffff;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    .bell-schedule-row .form-control,
+    .bell-schedule-row .form-select {
+      padding: 5px 8px;
+      font-size: 0.85rem;
+      min-width: 0;
+    }
+
+    .bell-schedule-row .bell-row-type {
+      padding: 5px 24px 5px 8px;
+    }
+
+    @media (max-width: 640px) {
+      .bell-schedule-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
 </style>
   
   <!-- Firebase Compat SDKs (safe for file:// local testing) -->
@@ -4236,6 +4404,24 @@ body.desktop-mode .event-bar {
                 </div>
               </div>
 
+              <!-- Card 1.5: Current Lesson / Break Live Indicator -->
+              <div id="tv-current-period-card" class="tv-card tv-current-period-card">
+                <div class="tv-period-top">
+                  <span class="tv-period-status-badge" id="tv-period-status-badge">
+                    <i class="fas fa-clock"></i> עכשיו בבית הספר
+                  </span>
+                  <span class="tv-period-time-range" id="tv-period-time-range">--:-- - --:--</span>
+                </div>
+                <div class="tv-period-main-name" id="tv-period-main-name">טוען...</div>
+                <div class="tv-period-meta-row">
+                  <span class="tv-period-countdown" id="tv-period-countdown"></span>
+                  <span class="tv-period-next" id="tv-period-next"></span>
+                </div>
+                <div class="tv-period-progress-track">
+                  <div class="tv-period-progress-fill" id="tv-period-progress-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+
               <!-- Card 2: Announcements -->
               <div class="tv-card tv-announcements-card">
                 <div class="tv-card-header">
@@ -4379,6 +4565,42 @@ body.desktop-mode .event-bar {
                 <button type="button" id="admin-open-duty-roster-btn" class="btn btn-primary" style="width: 100%;">
                   <i class="fas fa-edit"></i> פתח עריכת לוח תורנויות והודעות
                 </button>
+              </section>
+
+              <!-- Bell Schedule Management Console Card -->
+              <section class="admin-card" id="admin-bell-schedule-card">
+                <div class="admin-card-header">
+                  <h3 class="admin-card-title"><i class="fas fa-bell"></i>ניהול לוח צלצולים</h3>
+                </div>
+
+                <p style="font-size: 0.9rem; line-height: 1.5; color: var(--text-secondary); margin-bottom: 12px;">
+                  הגדר את שעות השיעורים וההפסקות עבור ימים ראשון עד חמישי ויום שישי. השיעור או ההפסקה הפעילים יוצגו בזמן אמת בצד ימין של תצוגת הטלוויזיה.
+                </p>
+
+                <div class="bell-tabs" style="display: flex; gap: 8px; margin-bottom: 12px;">
+                  <button type="button" class="btn btn-primary bell-tab-btn active" data-bell-day="sunThu" style="flex: 1; padding: 8px;">
+                    <i class="fas fa-calendar-week"></i> ימים א' - ה'
+                  </button>
+                  <button type="button" class="btn btn-secondary bell-tab-btn" data-bell-day="friday" style="flex: 1; padding: 8px;">
+                    <i class="fas fa-sun"></i> יום שישי
+                  </button>
+                </div>
+
+                <div class="bell-schedule-list-wrapper" style="max-height: 320px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px; margin-bottom: 12px; background: #f8fafc;">
+                  <div id="admin-bell-schedule-rows" class="bell-schedule-rows">
+                    <!-- Rendered dynamically -->
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                  <button type="button" id="admin-add-bell-row-btn" class="btn btn-secondary" style="flex: 1;">
+                    <i class="fas fa-plus"></i> הוסף שיעור / הפסקה
+                  </button>
+                  <button type="button" id="admin-save-bell-schedule-btn" class="btn btn-primary" style="flex: 1;">
+                    <i class="fas fa-save"></i> שמור לוח צלצולים
+                  </button>
+                </div>
+                <div id="admin-bell-save-status" style="margin-top: 8px; font-size: 0.85rem; font-weight: 600; display: none;"></div>
               </section>
 
               <!-- System Uploads & Configurations Card -->
@@ -5016,7 +5238,34 @@ body.desktop-mode .event-bar {
       ];
     }
 
+    const DEFAULT_BELL_SCHEDULE = {
+      sunThu: [
+        { name: 'שיעור 1', type: 'lesson', start: '08:00', end: '09:00' },
+        { name: 'שיעור 2', type: 'lesson', start: '09:00', end: '09:50' },
+        { name: 'הפסקה ראשונה', type: 'break', start: '09:50', end: '10:10' },
+        { name: 'שיעור 3', type: 'lesson', start: '10:10', end: '11:20' },
+        { name: 'הפסקה שנייה', type: 'break', start: '11:20', end: '11:30' },
+        { name: 'שיעור 4', type: 'lesson', start: '11:30', end: '12:10' },
+        { name: 'הפסקה שלישית', type: 'break', start: '12:10', end: '12:30' },
+        { name: 'שיעור 5', type: 'lesson', start: '12:30', end: '13:10' },
+        { name: 'הפסקה רביעית', type: 'break', start: '13:10', end: '13:30' },
+        { name: 'שיעור 6', type: 'lesson', start: '13:30', end: '14:15' },
+        { name: 'הפסקה חמישית', type: 'break', start: '14:15', end: '14:25' },
+        { name: 'שיעור 7', type: 'lesson', start: '14:25', end: '15:10' }
+      ],
+      friday: [
+        { name: 'שיעור 1', type: 'lesson', start: '08:00', end: '08:45' },
+        { name: 'שיעור 2', type: 'lesson', start: '08:45', end: '09:30' },
+        { name: 'הפסקה ראשונה', type: 'break', start: '09:30', end: '09:50' },
+        { name: 'שיעור 3', type: 'lesson', start: '09:50', end: '10:35' },
+        { name: 'שיעור 4', type: 'lesson', start: '10:35', end: '11:20' },
+        { name: 'הפסקה שנייה', type: 'break', start: '11:20', end: '11:35' },
+        { name: 'שיעור 5', type: 'lesson', start: '11:35', end: '12:20' }
+      ]
+    };
+
     const DEFAULT_DUTY_ROSTER = {
+      bellSchedule: JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE)),
       announcements: '',
       locations: [
         'שער ראשי',
@@ -5218,6 +5467,17 @@ body.desktop-mode .event-bar {
         roster.duties[dayKey] = dayBreaks;
       }
 
+      if (!roster.bellSchedule || typeof roster.bellSchedule !== 'object') {
+        roster.bellSchedule = JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE));
+      } else {
+        if (!Array.isArray(roster.bellSchedule.sunThu)) {
+          roster.bellSchedule.sunThu = JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE.sunThu));
+        }
+        if (!Array.isArray(roster.bellSchedule.friday)) {
+          roster.bellSchedule.friday = JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE.friday));
+        }
+      }
+
       return roster;
     }
 
@@ -5279,7 +5539,7 @@ body.desktop-mode .event-bar {
             try { localStorage.setItem('school_duty_roster', JSON.stringify(cachedDutyRoster)); } catch(e) {}
             // If data in Firestore had empty locations or duties were unpopulated, heal it
             const dutiesChanged = JSON.stringify(data.duties) !== JSON.stringify(cachedDutyRoster.duties);
-            if (!data.locations || data.locations.length === 0 || !data.duties || dutiesChanged) {
+            if (!data.locations || data.locations.length === 0 || !data.duties || !data.bellSchedule || dutiesChanged) {
               db.collection('settings').doc('duty_roster').set(cachedDutyRoster, { merge: true }).catch(() => {});
             }
             if (onUpdate) onUpdate();
@@ -5319,6 +5579,16 @@ body.desktop-mode .event-bar {
       },
 
       // --- Duty Roster & Announcements API ---
+      getBellSchedule() {
+        const roster = this.getDutyRoster();
+        return roster.bellSchedule || JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE));
+      },
+
+      async saveBellSchedule(bellSchedule) {
+        const roster = JSON.parse(JSON.stringify(this.getDutyRoster()));
+        roster.bellSchedule = bellSchedule;
+        await this.saveDutyRoster(roster);
+      },
       getDutyRoster() {
         cachedDutyRoster = ensureRosterPopulated(cachedDutyRoster);
         return cachedDutyRoster;
@@ -6885,6 +7155,144 @@ body.desktop-mode .event-bar {
         this.setupCsvUpload();
         this.setupResetAction();
         this.setupTemplateDownload();
+        this.setupBellSchedule();
+      },
+      activeBellTab: 'sunThu',
+      editingBellSchedule: null,
+      setupBellSchedule() {
+        const tabBtns = document.querySelectorAll('.bell-tab-btn');
+        const addBtn = document.getElementById('admin-add-bell-row-btn');
+        const saveBtn = document.getElementById('admin-save-bell-schedule-btn');
+        if (!tabBtns.length) return;
+
+        tabBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.collectBellRowsFromDom();
+            this.activeBellTab = btn.dataset.bellDay || 'sunThu';
+            tabBtns.forEach(b => {
+              const isActive = b === btn;
+              b.classList.toggle('active', isActive);
+              b.classList.toggle('btn-primary', isActive);
+              b.classList.toggle('btn-secondary', !isActive);
+            });
+            this.renderBellScheduleRows();
+          });
+        });
+
+        if (addBtn) {
+          addBtn.addEventListener('click', () => {
+            this.collectBellRowsFromDom();
+            if (!this.editingBellSchedule) {
+              this.editingBellSchedule = JSON.parse(JSON.stringify(DB.getBellSchedule()));
+            }
+            const list = this.editingBellSchedule[this.activeBellTab] || [];
+            const last = list[list.length - 1];
+            const nextStart = last ? last.end : '08:00';
+            const [hh, mm] = nextStart.split(':').map(Number);
+            const endMins = (isNaN(hh) ? 8 : hh) * 60 + (isNaN(mm) ? 0 : mm) + 45;
+            const nextEnd = `${String(Math.floor(endMins / 60) % 24).padStart(2, '0')}:${String(endMins % 60).padStart(2, '0')}`;
+            const lessonNum = list.filter(x => x.type === 'lesson').length + 1;
+            list.push({ name: `שיעור ${lessonNum}`, type: 'lesson', start: nextStart, end: nextEnd });
+            this.editingBellSchedule[this.activeBellTab] = list;
+            this.renderBellScheduleRows();
+          });
+        }
+
+        if (saveBtn) {
+          saveBtn.addEventListener('click', async () => {
+            this.collectBellRowsFromDom();
+            const statusEl = document.getElementById('admin-bell-save-status');
+            if (!this.editingBellSchedule) return;
+
+            ['sunThu', 'friday'].forEach(key => {
+              if (Array.isArray(this.editingBellSchedule[key])) {
+                this.editingBellSchedule[key] = this.editingBellSchedule[key]
+                  .filter(item => item.name.trim() && item.start && item.end)
+                  .sort((a, b) => a.start.localeCompare(b.start));
+              }
+            });
+
+            try {
+              saveBtn.disabled = true;
+              await DB.saveBellSchedule(this.editingBellSchedule);
+              this.renderBellScheduleRows();
+              if (typeof window.updateTvCurrentPeriod === 'function') {
+                window.updateTvCurrentPeriod();
+              }
+              if (statusEl) {
+                statusEl.textContent = 'לוח הצלצולים נשמר בענן בהצלחה!';
+                statusEl.style.color = '#15803d';
+                statusEl.style.display = 'block';
+                setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
+              }
+            } catch (err) {
+              console.error('Error saving bell schedule:', err);
+              if (statusEl) {
+                statusEl.textContent = 'שגיאה בשמירת לוח הצלצולים: ' + (err.message || '');
+                statusEl.style.color = '#dc2626';
+                statusEl.style.display = 'block';
+              }
+            } finally {
+              saveBtn.disabled = false;
+            }
+          });
+        }
+      },
+      renderBellScheduleEditor() {
+        this.editingBellSchedule = JSON.parse(JSON.stringify(DB.getBellSchedule()));
+        this.renderBellScheduleRows();
+      },
+      collectBellRowsFromDom() {
+        const container = document.getElementById('admin-bell-schedule-rows');
+        if (!container || !this.editingBellSchedule) return;
+        const rows = container.querySelectorAll('.bell-schedule-row');
+        const updated = [];
+        rows.forEach(row => {
+          const name = (row.querySelector('.bell-row-name')?.value || '').trim();
+          const type = row.querySelector('.bell-row-type')?.value || 'lesson';
+          const start = row.querySelector('.bell-row-start')?.value || '';
+          const end = row.querySelector('.bell-row-end')?.value || '';
+          updated.push({ name, type, start, end });
+        });
+        this.editingBellSchedule[this.activeBellTab] = updated;
+      },
+      renderBellScheduleRows() {
+        const container = document.getElementById('admin-bell-schedule-rows');
+        if (!container) return;
+        if (!this.editingBellSchedule) {
+          this.editingBellSchedule = JSON.parse(JSON.stringify(DB.getBellSchedule()));
+        }
+        const list = this.editingBellSchedule[this.activeBellTab] || [];
+        container.innerHTML = '';
+
+        if (list.length === 0) {
+          container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 16px; font-size: 0.9rem;">טרם הוגדרו שעות ללוח זה. לחץ על "הוסף שיעור / הפסקה".</div>';
+          return;
+        }
+
+        list.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'bell-schedule-row';
+          row.innerHTML = `
+            <input type="text" class="form-control bell-row-name" value="${(item.name || '').replace(/"/g, '&quot;')}" placeholder="שם (למשל שיעור 1)">
+            <select class="form-select bell-row-type">
+              <option value="lesson" ${item.type !== 'break' ? 'selected' : ''}>שיעור</option>
+              <option value="break" ${item.type === 'break' ? 'selected' : ''}>הפסקה</option>
+            </select>
+            <input type="time" class="form-control bell-row-start" value="${item.start || ''}">
+            <span style="color: var(--text-muted); font-weight: 700;">-</span>
+            <input type="time" class="form-control bell-row-end" value="${item.end || ''}">
+            <button type="button" class="btn btn-danger bell-row-delete" title="מחק שורה" style="padding: 4px 8px;">
+              <i class="fas fa-trash-alt"></i>
+            </button>
+          `;
+          row.querySelector('.bell-row-delete').addEventListener('click', () => {
+            this.collectBellRowsFromDom();
+            this.editingBellSchedule[this.activeBellTab].splice(idx, 1);
+            this.renderBellScheduleRows();
+          });
+          container.appendChild(row);
+        });
       },
       renderUserTable() {
         const tableBody = document.getElementById('admin-users-table-body');
@@ -7477,6 +7885,7 @@ function isPhoneLayout() {
         document.getElementById('dashboard-view-panel').classList.remove('active');
         document.getElementById('admin-view-panel').classList.add('active');
         Admin.renderUserTable();
+        Admin.renderBellScheduleEditor();
       }
     }
 
@@ -7568,7 +7977,150 @@ function isPhoneLayout() {
       });
     }
 
+    function parseTimeToSeconds(timeStr) {
+      if (!timeStr || typeof timeStr !== 'string') return null;
+      const parts = timeStr.split(':').map(Number);
+      if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+      return parts[0] * 3600 + parts[1] * 60;
+    }
+
+    function formatRemainingText(remSeconds) {
+      if (remSeconds <= 0) return '';
+      if (remSeconds < 60) return `נותרו ${remSeconds} שנ'`;
+      const mins = Math.ceil(remSeconds / 60);
+      if (mins >= 60) {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m > 0 ? `נותרו ${h} שע' ו-${m} דק'` : `נותרו ${h} שעות`;
+      }
+      return `נותרו ${mins} דק'`;
+    }
+
+    function updateTvCurrentPeriod() {
+      const card = document.getElementById('tv-current-period-card');
+      if (!card) return;
+
+      const badgeEl = document.getElementById('tv-period-status-badge');
+      const rangeEl = document.getElementById('tv-period-time-range');
+      const nameEl = document.getElementById('tv-period-main-name');
+      const countdownEl = document.getElementById('tv-period-countdown');
+      const nextEl = document.getElementById('tv-period-next');
+      const fillEl = document.getElementById('tv-period-progress-fill');
+
+      const now = new Date();
+      const dayIndex = now.getDay();
+
+      card.classList.remove('is-lesson', 'is-break', 'is-idle', 'is-ended');
+
+      if (dayIndex === 6) {
+        card.classList.add('is-ended');
+        if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-heart"></i> שבת שלום';
+        if (rangeEl) rangeEl.textContent = '';
+        if (nameEl) nameEl.textContent = 'אין לימודים היום';
+        if (countdownEl) countdownEl.textContent = '';
+        if (nextEl) nextEl.textContent = '';
+        if (fillEl) fillEl.style.width = '0%';
+        return;
+      }
+
+      const bellSchedule = DB.getBellSchedule();
+      const rawList = dayIndex === 5 ? (bellSchedule.friday || []) : (bellSchedule.sunThu || []);
+      const sorted = rawList
+        .map(item => ({
+          ...item,
+          startSecs: parseTimeToSeconds(item.start),
+          endSecs: parseTimeToSeconds(item.end)
+        }))
+        .filter(item => item.startSecs !== null && item.endSecs !== null && item.endSecs > item.startSecs)
+        .sort((a, b) => a.startSecs - b.startSecs);
+
+      if (sorted.length === 0) {
+        card.classList.add('is-idle');
+        if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-bell-slash"></i> לוח צלצולים';
+        if (rangeEl) rangeEl.textContent = '';
+        if (nameEl) nameEl.textContent = 'טרם הוגדר לוח צלצולים';
+        if (countdownEl) countdownEl.textContent = '';
+        if (nextEl) nextEl.textContent = '';
+        if (fillEl) fillEl.style.width = '0%';
+        return;
+      }
+
+      const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      let currentIdx = -1;
+      for (let i = 0; i < sorted.length; i++) {
+        if (nowSecs >= sorted[i].startSecs && nowSecs < sorted[i].endSecs) {
+          currentIdx = i;
+          break;
+        }
+      }
+
+      if (currentIdx !== -1) {
+        const cur = sorted[currentIdx];
+        const nextItem = sorted[currentIdx + 1] || null;
+        const isBreak = cur.type === 'break';
+
+        card.classList.add(isBreak ? 'is-break' : 'is-lesson');
+        if (badgeEl) {
+          badgeEl.innerHTML = isBreak
+            ? '<i class="fas fa-bell"></i> בהפסקה עכשיו'
+            : '<i class="fas fa-chalkboard-teacher"></i> בשיעור עכשיו';
+        }
+        if (rangeEl) rangeEl.textContent = `${cur.start} - ${cur.end}`;
+        if (nameEl) nameEl.textContent = cur.name;
+
+        const remSecs = cur.endSecs - nowSecs;
+        if (countdownEl) countdownEl.textContent = formatRemainingText(remSecs);
+        if (nextEl) {
+          nextEl.textContent = nextItem
+            ? `הבא: ${nextItem.name} (${nextItem.start})`
+            : `סיום יום ב-${cur.end}`;
+        }
+        if (fillEl) {
+          const pct = Math.max(0, Math.min(100, ((nowSecs - cur.startSecs) / (cur.endSecs - cur.startSecs)) * 100));
+          fillEl.style.width = `${pct.toFixed(1)}%`;
+        }
+        return;
+      }
+
+      const upcomingIdx = sorted.findIndex(item => item.startSecs > nowSecs);
+      if (upcomingIdx === 0) {
+        const first = sorted[0];
+        card.classList.add('is-idle');
+        if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-sun"></i> בוקר טוב';
+        if (rangeEl) rangeEl.textContent = `התחלה ${first.start}`;
+        if (nameEl) nameEl.textContent = 'טרם התחילו הלימודים';
+        if (countdownEl) countdownEl.textContent = formatRemainingText(first.startSecs - nowSecs);
+        if (nextEl) nextEl.textContent = `הבא: ${first.name} (${first.start})`;
+        if (fillEl) fillEl.style.width = '0%';
+      } else if (upcomingIdx > 0) {
+        const prev = sorted[upcomingIdx - 1];
+        const nextItem = sorted[upcomingIdx];
+        card.classList.add('is-break');
+        if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-hourglass-half"></i> מעבר בין שיעורים';
+        if (rangeEl) rangeEl.textContent = `${prev.end} - ${nextItem.start}`;
+        if (nameEl) nameEl.textContent = 'הפסקת מעבר';
+        if (countdownEl) countdownEl.textContent = formatRemainingText(nextItem.startSecs - nowSecs);
+        if (nextEl) nextEl.textContent = `הבא: ${nextItem.name} (${nextItem.start})`;
+        if (fillEl) {
+          const pct = Math.max(0, Math.min(100, ((nowSecs - prev.endSecs) / (nextItem.startSecs - prev.endSecs)) * 100));
+          fillEl.style.width = `${pct.toFixed(1)}%`;
+        }
+      } else {
+        const last = sorted[sorted.length - 1];
+        card.classList.add('is-ended');
+        if (badgeEl) badgeEl.innerHTML = '<i class="fas fa-check-circle"></i> סוף יום';
+        if (rangeEl) rangeEl.textContent = `הסתיים ב-${last.end}`;
+        if (nameEl) nameEl.textContent = 'יום הלימודים הסתיים';
+        if (countdownEl) countdownEl.textContent = '';
+        if (nextEl) nextEl.textContent = 'להתראות מחר!';
+        if (fillEl) fillEl.style.width = '100%';
+      }
+    }
+
+    window.updateTvCurrentPeriod = updateTvCurrentPeriod;
+
     function renderTvSidePanel() {
+      updateTvCurrentPeriod();
       const panel = document.getElementById('tv-side-panel');
       if (!panel) return;
 
@@ -8891,6 +9443,7 @@ function isPhoneLayout() {
     }
 
     function updateLiveClock() {
+      updateTvCurrentPeriod();
       const timeEl = document.getElementById('live-time-display');
       const dayEl = document.getElementById('live-day-display');
       const hebDateEl = document.getElementById('live-heb-date-display');
