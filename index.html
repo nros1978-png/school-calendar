@@ -5005,8 +5005,8 @@ body.desktop-mode .event-bar {
       { date: '2026-12-10', hebrewDate: "א' בטבת תשפ\"ז", status: 'Holiday', description: 'חנוכה - חופשת בית ספר' },
       { date: '2026-12-11', hebrewDate: "ב' בטבת תשפ\"ז", status: 'Holiday', description: 'חנוכה - חופשת בית ספר' },
       { date: '2026-12-12', hebrewDate: "ג' בטבת תשפ\"ז", status: 'Special Day', description: 'חנוכה - נר שמיני' },
-      { date: '2027-01-19', hebrewDate: "י' בטבת תשפ\"ז", status: 'Special Day', description: 'צום עשרה בטבת' },
-      { date: '2027-02-22', hebrewDate: "ט\"ו בשבט תשפ\"ז", status: 'Special Day', description: 'ט"ו בשבט' },
+      { date: '2026-12-20', hebrewDate: "י' בטבת תשפ\"ז", status: 'Special Day', description: 'צום עשרה בטבת' },
+      { date: '2027-01-23', hebrewDate: "ט\"ו בשבט תשפ\"ז", status: 'Special Day', description: 'ט"ו בשבט' },
       { date: '2027-03-22', hebrewDate: "י\"ג באדר ב' תשפ\"ז", status: 'Special Day', description: 'תענית אסתר' },
       { date: '2027-03-23', hebrewDate: "י\"ד באדר ב' תשפ\"ז", status: 'Holiday', description: 'פורים' },
       { date: '2027-03-24', hebrewDate: "ט\"ו באדר ב' תשפ\"ז", status: 'Holiday', description: 'שושן פורים' },
@@ -5516,6 +5516,7 @@ body.desktop-mode .event-bar {
 
         db.collection('calendar_base').onSnapshot((snapshot) => {
           cachedCalendarBase = snapshot.docs.map(doc => doc.data());
+          cachedCalendarBase = this.fixMisplacedCalendarDates(cachedCalendarBase, true);
           if (cachedCalendarBase.length === 0) {
             this.seedCalendarBase();
           } else if (!cachedCalendarBase.find(e => e.date === '2026-10-27')) {
@@ -5552,6 +5553,37 @@ body.desktop-mode .event-bar {
         });
       },
 
+      fixMisplacedCalendarDates(entries, persistToFirestore = false) {
+        if (!Array.isArray(entries) || entries.length === 0) return entries;
+        const cleaned = entries.filter(item => {
+          if (!item || !item.date) return false;
+          const desc = item.description || '';
+          if (item.date === '2027-01-19' && desc.includes('טבת')) {
+            if (persistToFirestore) db.collection('calendar_base').doc('2027-01-19').delete().catch(() => {});
+            return false;
+          }
+          if (item.date === '2027-02-22' && desc.includes('שבט')) {
+            if (persistToFirestore) db.collection('calendar_base').doc('2027-02-22').delete().catch(() => {});
+            return false;
+          }
+          return true;
+        });
+
+        const requiredDates = [
+          { date: '2026-12-20', hebrewDate: "י' בטבת תשפ\"ז", status: 'Special Day', description: 'צום עשרה בטבת' },
+          { date: '2027-01-23', hebrewDate: "ט\"ו בשבט תשפ\"ז", status: 'Special Day', description: 'ט"ו בשבט' }
+        ];
+        requiredDates.forEach(req => {
+          if (!cleaned.find(e => e.date === req.date)) {
+            cleaned.push(req);
+            if (persistToFirestore) {
+              db.collection('calendar_base').doc(req.date).set(req).catch(() => {});
+            }
+          }
+        });
+        return cleaned;
+      },
+
       async refreshFromRemote() {
         try {
           if (typeof db !== 'undefined' && db.collection) {
@@ -5566,6 +5598,7 @@ body.desktop-mode .event-bar {
             }
             if (calSnap && calSnap.docs) {
               cachedCalendarBase = calSnap.docs.map(doc => doc.data());
+              cachedCalendarBase = this.fixMisplacedCalendarDates(cachedCalendarBase, false);
             }
             if (rosterSnap && rosterSnap.exists) {
               const data = rosterSnap.data();
@@ -7568,9 +7601,9 @@ body.desktop-mode .event-bar {
             "2026-12-10,ב' בטבת תשפ\"ז,Holiday,חנוכה - יום ו'\n" +
             "2026-12-11,ג' בטבת תשפ\"ז,Holiday,חנוכה - יום ז'\n" +
             "2026-12-12,ד' בטבת תשפ\"ז,Holiday,אסרו חג חנוכה\n" +
-            "2026-12-20,י\"א בטבת תשפ\"ז,Special Day,צום עשרה בטבת\n" +
+            "2026-12-20,י' בטבת תשפ\"ז,Special Day,צום עשרה בטבת\n" +
             "2027-01-25,י\"ז בשבט תשפ\"ז,Regular,יום השפה העברית\n" +
-            "2027-02-02,כ\"ה בשבט תשפ\"ז,Special Day,ט\"ו בשבט - חג האילנות\n" +
+            "2027-01-23,ט\"ו בשבט תשפ\"ז,Special Day,ט\"ו בשבט - חג האילנות\n" +
             "2027-03-21,י\"ב באדר ב' תשפ\"ז,Holiday,תענית אסתר / פורים שני\n" +
             "2027-03-22,י\"ג באדר ב' תשפ\"ז,Holiday,חג פורים\n" +
             "2027-03-23,י\"ד באדר ב' תשפ\"ז,Holiday,שושן פורים\n" +

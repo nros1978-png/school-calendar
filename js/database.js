@@ -30,8 +30,8 @@ const DEFAULT_CALENDAR_BASE = [
   { date: '2026-12-10', hebrewDate: "א' בטבת תשפ\"ז", status: 'Holiday', description: 'חנוכה - חופשת בית ספר' },
   { date: '2026-12-11', hebrewDate: "ב' בטבת תשפ\"ז", status: 'Holiday', description: 'חנוכה - חופשת בית ספר' },
   { date: '2026-12-12', hebrewDate: "ג' בטבת תשפ\"ז", status: 'Special Day', description: 'חנוכה - נר שמיני' },
-  { date: '2027-01-19', hebrewDate: "י' בטבת תשפ\"ז", status: 'Special Day', description: 'צום עשרה בטבת' },
-  { date: '2027-02-22', hebrewDate: "ט\"ו בשבט תשפ\"ז", status: 'Special Day', description: 'ט"ו בשבט' },
+  { date: '2026-12-20', hebrewDate: "י' בטבת תשפ\"ז", status: 'Special Day', description: 'צום עשרה בטבת' },
+  { date: '2027-01-23', hebrewDate: "ט\"ו בשבט תשפ\"ז", status: 'Special Day', description: 'ט"ו בשבט' },
   { date: '2027-03-22', hebrewDate: "י\"ג באדר ב' תשפ\"ז", status: 'Special Day', description: 'תענית אסתר' },
   { date: '2027-03-23', hebrewDate: "י\"ד באדר ב' תשפ\"ז", status: 'Holiday', description: 'פורים' },
   { date: '2027-03-24', hebrewDate: "ט\"ו באדר ב' תשפ\"ז", status: 'Holiday', description: 'שושן פורים' },
@@ -400,6 +400,7 @@ export const DB = {
     // 3. Listen to Calendar Base collection
     onSnapshot(collection(db, 'calendar_base'), (snapshot) => {
       cachedCalendarBase = snapshot.docs.map(doc => doc.data());
+      cachedCalendarBase = this.fixMisplacedCalendarDates(cachedCalendarBase, true);
       if (cachedCalendarBase.length === 0) {
         this.seedCalendarBase();
       } else if (!cachedCalendarBase.find(e => e.date === '2026-10-27')) {
@@ -433,6 +434,37 @@ export const DB = {
     });
   },
 
+  fixMisplacedCalendarDates(entries, persistToFirestore = false) {
+    if (!Array.isArray(entries) || entries.length === 0) return entries;
+    const cleaned = entries.filter(item => {
+      if (!item || !item.date) return false;
+      const desc = item.description || '';
+      if (item.date === '2027-01-19' && desc.includes('טבת')) {
+        if (persistToFirestore) deleteDoc(doc(db, 'calendar_base', '2027-01-19')).catch(() => {});
+        return false;
+      }
+      if (item.date === '2027-02-22' && desc.includes('שבט')) {
+        if (persistToFirestore) deleteDoc(doc(db, 'calendar_base', '2027-02-22')).catch(() => {});
+        return false;
+      }
+      return true;
+    });
+
+    const requiredDates = [
+      { date: '2026-12-20', hebrewDate: "י' בטבת תשפ\"ז", status: 'Special Day', description: 'צום עשרה בטבת' },
+      { date: '2027-01-23', hebrewDate: "ט\"ו בשבט תשפ\"ז", status: 'Special Day', description: 'ט"ו בשבט' }
+    ];
+    requiredDates.forEach(req => {
+      if (!cleaned.find(e => e.date === req.date)) {
+        cleaned.push(req);
+        if (persistToFirestore) {
+          setDoc(doc(db, 'calendar_base', req.date), req).catch(() => {});
+        }
+      }
+    });
+    return cleaned;
+  },
+
   async refreshFromRemote() {
     try {
       const [eventsSnap, calSnap, rosterSnap] = await Promise.all([
@@ -445,6 +477,7 @@ export const DB = {
       }
       if (calSnap && calSnap.docs) {
         cachedCalendarBase = calSnap.docs.map(d => d.data());
+        cachedCalendarBase = this.fixMisplacedCalendarDates(cachedCalendarBase, false);
       }
       if (rosterSnap && rosterSnap.exists()) {
         const data = rosterSnap.data();
