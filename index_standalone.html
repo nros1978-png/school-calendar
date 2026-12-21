@@ -3157,14 +3157,15 @@ body.fullscreen-mode .tv-day-badge {
   padding: 1px 5px !important;
 }
 body.fullscreen-mode .tv-duties-card {
-  flex: 1 1 0 !important;
+  flex: 0 1 auto !important;
   min-height: 0 !important;
+  max-height: 70% !important;
   overflow: hidden !important;
 }
 body.fullscreen-mode .tv-duties-list {
   padding: 2px !important;
   gap: 2px !important;
-  flex: 1 1 0 !important;
+  flex: 0 1 auto !important;
   min-height: 0 !important;
   overflow: hidden !important;
   display: flex !important;
@@ -3318,25 +3319,34 @@ body.fullscreen-mode .tv-duties-list.tv-micro-duties .tv-duty-teacher {
   line-height: 1 !important;
 }
 
-/* Announcements card handling */
+/* Announcements card handling - always visible between duties and current period, filling all remaining space */
 body.fullscreen-mode .tv-announcements-card {
-  flex: 0 0 auto !important;
-  max-height: 22% !important;
-  min-height: 36px !important;
+  flex: 1 1 0 !important;
+  max-height: none !important;
+  min-height: 52px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
 }
 body.fullscreen-mode .tv-announcements-card .tv-card-header {
   padding: 2px 6px !important;
+  flex-shrink: 0 !important;
 }
 body.fullscreen-mode .tv-announcements-card .tv-card-title {
   font-size: 0.65rem !important;
 }
 body.fullscreen-mode .tv-announcements-content {
-  padding: 3px 6px !important;
-  font-size: 0.65rem !important;
-  line-height: 1.25 !important;
+  padding: 4px 7px !important;
+  font-size: 0.74rem !important;
+  line-height: 1.3 !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  word-break: break-word !important;
+  white-space: pre-wrap !important;
 }
 body.fullscreen-mode .tv-announcements-card.tv-empty-announcements {
-  display: none !important;
+  display: flex !important;
 }
 body.fullscreen-mode .calendar-week-row { height: 0; min-height: 0 !important; }
 body.fullscreen-mode .calendar-day-header { min-height: 0; }
@@ -4404,6 +4414,19 @@ body.desktop-mode .event-bar {
                 </div>
               </div>
 
+              <!-- Card 2: Announcements -->
+              <div class="tv-card tv-announcements-card">
+                <div class="tv-card-header">
+                  <div class="tv-card-title">
+                    <i class="fas fa-bullhorn"></i>
+                    <span>הודעות לצוות</span>
+                  </div>
+                </div>
+                <div id="tv-announcements-content" class="tv-announcements-content">
+                  <!-- Rendered dynamically -->
+                </div>
+              </div>
+
               <!-- Card 1.5: Current Lesson / Break Live Indicator -->
               <div id="tv-current-period-card" class="tv-card tv-current-period-card">
                 <div class="tv-period-top">
@@ -4419,19 +4442,6 @@ body.desktop-mode .event-bar {
                 </div>
                 <div class="tv-period-progress-track">
                   <div class="tv-period-progress-fill" id="tv-period-progress-fill" style="width: 0%;"></div>
-                </div>
-              </div>
-
-              <!-- Card 2: Announcements -->
-              <div class="tv-card tv-announcements-card">
-                <div class="tv-card-header">
-                  <div class="tv-card-title">
-                    <i class="fas fa-bullhorn"></i>
-                    <span>הודעות לצוות</span>
-                  </div>
-                </div>
-                <div id="tv-announcements-content" class="tv-announcements-content">
-                  <!-- Rendered dynamically -->
                 </div>
               </div>
             </aside>
@@ -8373,6 +8383,19 @@ function isPhoneLayout() {
         dutiesContainer.style.transform = `scale(${scale.toFixed(3)})`;
         dutiesContainer.style.width = `${(100 / scale).toFixed(1)}%`;
       }
+  // Auto-fit announcements text so it fills cleanly without ever overflowing
+  const annContent = document.getElementById('tv-announcements-content');
+  if (annContent) {
+    annContent.style.fontSize = '';
+    annContent.style.lineHeight = '';
+    let fontSizeRem = 0.74;
+    while (annContent.scrollHeight > annContent.clientHeight + 1 && fontSizeRem > 0.48) {
+      fontSizeRem -= 0.04;
+      annContent.style.fontSize = fontSizeRem.toFixed(2) + 'rem';
+      annContent.style.lineHeight = '1.2';
+    }
+  }
+
     }
 
     if (typeof window !== 'undefined' && !window.__tvAutoFitBound) {

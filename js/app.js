@@ -722,6 +722,19 @@ function fitTvPanelContent() {
     dutiesContainer.style.transform = `scale(${scale.toFixed(3)})`;
     dutiesContainer.style.width = `${(100 / scale).toFixed(1)}%`;
   }
+  // Auto-fit announcements text so it fills cleanly without ever overflowing
+  const annContent = document.getElementById('tv-announcements-content');
+  if (annContent) {
+    annContent.style.fontSize = '';
+    annContent.style.lineHeight = '';
+    let fontSizeRem = 0.74;
+    while (annContent.scrollHeight > annContent.clientHeight + 1 && fontSizeRem > 0.48) {
+      fontSizeRem -= 0.04;
+      annContent.style.fontSize = fontSizeRem.toFixed(2) + 'rem';
+      annContent.style.lineHeight = '1.2';
+    }
+  }
+
 }
 
 if (typeof window !== 'undefined' && !window.__tvAutoFitBound) {
